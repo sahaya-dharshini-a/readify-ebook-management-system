@@ -1,0 +1,7 @@
+com\readify\repository\UserRepositoryTest.class
+com\readify\controller\BookControllerTest.class
+com\readify\util\TestUtils.class
+com\readify\service\AuthServiceTest.class
+com\readify\service\BookServiceTest.class
+com\readify\repository\BookRepositoryTest.class
+com\readify\controller\AuthControllerTest.class

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign In')}"></head>
+<body>
+<style>
+  body {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--paper);
+  }
+  /* Left decorative panel */
+  .auth-panel {
+    background: var(--ink);
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: flex-start;
+    padding: 4rem;
+    position: relative; overflow: hidden;
+  }
+  .auth-panel::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(196,80,26,.35) 0%, transparent 70%);
+  }
+  .panel-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 3rem; color: #fff;
+    letter-spacing: -.04em; position: relative; z-index: 1;
+  }
+  .panel-logo span { color: var(--accent); }
+  .panel-tagline {
+    font-size: 1.1rem; color: rgba(255,255,255,.55);
+    margin-top: .8rem; position: relative; z-index: 1;
+    max-width: 320px; line-height: 1.6;
+  }
+  .panel-features {
+    margin-top: 3rem; position: relative; z-index: 1;
+    display: flex; flex-direction: column; gap: 1rem;
+  }
+  .panel-feature {
+    display: flex; align-items: center; gap: .8rem;
+    color: rgba(255,255,255,.7); font-size: .9rem;
+  }
+  .panel-feature .icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: rgba(255,255,255,.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+  }
+  .panel-deco {
+    position: absolute; bottom: -60px; right: -60px;
+    width: 300px; height: 300px; border-radius: 50%;
+    border: 60px solid rgba(196,80,26,.12);
+  }
+  .panel-deco2 {
+    position: absolute; top: -40px; right: 80px;
+    width: 180px; height: 180px; border-radius: 50%;
+    border: 40px solid rgba(255,255,255,.04);
+  }
+
+  /* Right form panel */
+  .auth-form-wrap {
+    display: flex; align-items: center; justify-content: center;
+    padding: 3rem 2rem;
+  }
+  .auth-box { width: 100%; max-width: 400px; }
+  .auth-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem; letter-spacing: -.03em;
+    margin-bottom: .4rem;
+  }
+  .auth-sub { color: var(--muted); font-size: .9rem; margin-bottom: 2rem; }
+  .btn-block { width: 100%; justify-content: center; padding: .75rem; font-size: .95rem; }
+  .auth-footer { text-align: center; margin-top: 1.5rem; font-size: .88rem; color: var(--muted); }
+  .auth-footer a { color: var(--accent); font-weight: 500; }
+  .divider { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; color: var(--muted); font-size: .82rem; }
+  .divider::before, .divider::after { content:''; flex:1; height:1px; background: var(--border); }
+  .role-pills { display: flex; gap: .6rem; margin-bottom: 1.5rem; }
+  .role-pill {
+    flex: 1; padding: .5rem; border-radius: 8px;
+    border: 1.5px solid var(--border);
+    text-align: center; font-size: .8rem; font-weight: 500;
+    color: var(--muted); background: var(--cream);
+  }
+  .role-pill .pill-icon { font-size: 1.2rem; display: block; margin-bottom: .2rem; }
+  @media (max-width: 768px) {
+    body { grid-template-columns: 1fr; }
+    .auth-panel { display: none; }
+  }
+</style>
+
+<div class="auth-panel">
+  <div class="panel-deco"></div>
+  <div class="panel-deco2"></div>
+  <div class="panel-logo">Read<span>ify</span></div>
+  <p class="panel-tagline">The professional platform for discovering, sharing, and managing eBooks.</p>
+  <div class="panel-features">
+    <div class="panel-feature">
+      <div class="icon">📚</div>
+      <span>Browse thousands of eBooks across genres</span>
+    </div>
+    <div class="panel-feature">
+      <div class="icon">⬇️</div>
+      <span>Instant downloads via external links</span>
+    </div>
+    <div class="panel-feature">
+      <div class="icon">✍️</div>
+      <span>Authors publish and manage their catalogue</span>
+    </div>
+    <div class="panel-feature">
+      <div class="icon">🔍</div>
+      <span>Powerful search by title, author, or genre</span>
+    </div>
+  </div>
+</div>
+
+<div class="auth-form-wrap">
+  <div class="auth-box">
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-sub">Sign in to your Readify account</p>
+
+    <!-- Who can sign in -->
+    <div class="role-pills">
+      <div class="role-pill">
+        <span class="pill-icon">📖</span>
+        Reader
+      </div>
+      <div class="role-pill">
+        <span class="pill-icon">✍️</span>
+        Author
+      </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success">✓ <span th:text="${successMessage}"></span></div>
+    <div th:if="${param.error}"   class="alert alert-error">✗ Invalid email or password. Try again.</div>
+    <div th:if="${param.logout}"  class="alert alert-success">✓ You've been signed out safely.</div>
+
+    <form th:action="@{/login}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <div class="form-group">
+        <label class="form-label">Email address</label>
+        <input class="form-control" type="email" name="username"
+               placeholder="you@example.com" required autocomplete="email"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-control" type="password" name="password"
+               placeholder="••••••••" required autocomplete="current-password"/>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top:.75rem">
+        Sign In →
+      </button>
+    </form>
+
+    <div class="divider">or</div>
+    <div class="auth-footer">
+      Don't have an account? <a href="/register">Create one free</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

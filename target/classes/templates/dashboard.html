@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Browse Books')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<style>
+  .hero {
+    background: var(--ink);
+    padding: 3.5rem 2rem;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content:''; position:absolute; inset:0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(196,80,26,.3) 0%, transparent 65%);
+  }
+  .hero-inner { max-width:1200px; margin:0 auto; position:relative; z-index:1; }
+  .hero h1 {
+    font-family:'DM Serif Display',serif;
+    font-size:2.4rem; color:#fff;
+    letter-spacing:-.03em; margin-bottom:.5rem;
+  }
+  .hero h1 span { color:var(--accent); font-style:italic; }
+  .hero p { color:rgba(255,255,255,.6); font-size:1rem; margin-bottom:1.8rem; }
+  .hero-search { display:flex; gap:.6rem; max-width:560px; }
+  .hero-search input {
+    flex:1; padding:.75rem 1.1rem;
+    border-radius:8px; border:none;
+    font-family:'DM Sans',sans-serif; font-size:.95rem;
+    background:rgba(255,255,255,.1); color:#fff;
+    backdrop-filter:blur(4px); outline:none;
+  }
+  .hero-search input::placeholder { color:rgba(255,255,255,.4); }
+  .hero-search input:focus { background:rgba(255,255,255,.18); }
+  .hero-search button { padding:.75rem 1.4rem; white-space:nowrap; }
+  .hero-clear { color:rgba(255,255,255,.5); font-size:.85rem; margin-top:.6rem; display:inline-block; }
+  .hero-clear:hover { color:#fff; }
+
+  .content-wrap { max-width:1200px; margin:0 auto; padding:2.5rem 2rem; }
+  .results-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; flex-wrap:wrap; gap:.5rem; }
+  .results-count { font-size:.88rem; color:var(--muted); }
+  .results-count strong { color:var(--ink); }
+
+  .books-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:1.5rem; }
+
+  .book-card {
+    background:#fff; border:1px solid var(--border);
+    border-radius:12px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column;
+    transition:box-shadow .2s, transform .2s; overflow:hidden;
+  }
+  .book-card:hover { box-shadow:var(--shadow-md); transform:translateY(-4px); }
+
+  .book-cover-img { width:100%; aspect-ratio:3/4; object-fit:cover; }
+  .book-cover-placeholder {
+    width:100%; aspect-ratio:3/4;
+    background:linear-gradient(135deg,#f3efe6 0%,#f4e5dc 100%);
+    display:flex; align-items:center; justify-content:center;
+    font-size:3.5rem; color:var(--accent); opacity:.4;
+  }
+  .book-body { padding:1rem; flex:1; display:flex; flex-direction:column; gap:.25rem; }
+  .book-title { font-family:'DM Serif Display',serif; font-size:.98rem; line-height:1.35; }
+  .book-author { font-size:.8rem; color:var(--muted); }
+  .book-desc {
+    font-size:.78rem; color:var(--muted); margin-top:.4rem; line-height:1.5;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .book-chips { display:flex; flex-wrap:wrap; gap:.3rem; margin-top:.5rem; }
+  .chip { font-size:.72rem; font-weight:600; padding:.18rem .55rem; border-radius:20px; }
+  .chip-genre { background:var(--accent-lt); color:var(--accent); }
+  .chip-lang  { background:var(--cream); color:var(--muted); border:1px solid var(--border); }
+  .chip-pages { background:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; }
+
+  .book-footer { padding:.75rem 1rem; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:.5rem; }
+
+  .btn-view {
+    width:100%; display:flex; align-items:center; justify-content:center; gap:.4rem;
+    padding:.55rem; border-radius:7px;
+    background:var(--cream); color:var(--ink);
+    border:1.5px solid var(--border);
+    font-family:'DM Sans',sans-serif; font-size:.85rem; font-weight:500;
+    cursor:pointer; text-decoration:none;
+    transition:background .15s;
+  }
+  .btn-view:hover { background:var(--border); }
+
+  .btn-download {
+    width:100%; display:flex; align-items:center; justify-content:center; gap:.4rem;
+    padding:.6rem; border-radius:7px;
+    background:var(--ink); color:#fff;
+    font-family:'DM Sans',sans-serif; font-size:.85rem; font-weight:500;
+    border:none; cursor:pointer; text-decoration:none;
+    transition:background .15s, transform .1s;
+  }
+  .btn-download:hover { background:var(--accent); }
+  .btn-download:active { transform:scale(.97); }
+
+  .empty-state { text-align:center; padding:5rem 2rem; }
+  .empty-icon { font-size:4rem; opacity:.25; margin-bottom:1rem; }
+  .empty-title { font-family:'DM Serif Display',serif; font-size:1.6rem; margin-bottom:.5rem; }
+  .empty-sub { color:var(--muted); font-size:.9rem; }
+  .empty-sub a { color:var(--accent); }
+</style>
+
+<!-- Hero Search -->
+<div class="hero">
+  <div class="hero-inner">
+    <h1>Find your next <span>great read</span></h1>
+    <p>Search our library of eBooks — free to read and download, available instantly.</p>
+    <form class="hero-search" th:action="@{/dashboard}" method="get">
+      <input type="text" name="search" th:value="${search}"
+             placeholder="Search by title, author, or genre…" autocomplete="off"/>
+      <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+    <a th:if="${search != null and !search.isEmpty()}"
+       href="/dashboard" class="hero-clear">✕ Clear search</a>
+  </div>
+</div>
+
+<!-- Books -->
+<div class="content-wrap">
+
+  <div th:if="${successMessage}" class="alert alert-success">✓ <span th:text="${successMessage}"></span></div>
+  <div th:if="${errorMessage}"   class="alert alert-error">✗ <span th:text="${errorMessage}"></span></div>
+
+  <!-- Results bar -->
+  <div class="results-bar" th:if="${!books.isEmpty()}">
+    <div class="results-count">
+      <span th:if="${search != null and !search.isEmpty()}">
+        Results for "<strong th:text="${search}"></strong>" —
+      </span>
+      <strong th:text="${books.size()}"></strong> book(s) available
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="books-grid" th:if="${!books.isEmpty()}">
+    <div th:each="book : ${books}" class="book-card">
+
+      <!-- Cover -->
+      <img th:if="${book.coverImageUrl != null and !book.coverImageUrl.isEmpty()}"
+           class="book-cover-img"
+           th:src="${book.coverImageUrl}" th:alt="${book.title}"/>
+      <div th:unless="${book.coverImageUrl != null and !book.coverImageUrl.isEmpty()}"
+           class="book-cover-placeholder">📚</div>
+
+      <!-- Info -->
+      <div class="book-body">
+        <div class="book-title" th:text="${book.title}"></div>
+        <div class="book-author" th:text="'by ' + ${book.authorName}"></div>
+        <div th:if="${book.description != null and !book.description.isEmpty()}"
+             class="book-desc" th:text="${book.description}"></div>
+        <div class="book-chips">
+          <span th:if="${book.genre != null and !book.genre.isEmpty()}"
+                class="chip chip-genre" th:text="${book.genre}"></span>
+          <span th:if="${book.language != null and !book.language.isEmpty()}"
+                class="chip chip-lang" th:text="${book.language}"></span>
+          <span th:if="${book.pages > 0}"
+                class="chip chip-pages" th:text="${book.pages} + ' pages'"></span>
+        </div>
+      </div>
+
+      <!-- Actions: View + Download -->
+      <div class="book-footer">
+        <a class="btn-view" th:href="${book.downloadUrl}" target="_blank" rel="noopener">
+          👁 View Book
+        </a>
+        <a class="btn-download" th:href="${book.downloadUrl}" target="_blank" rel="noopener">
+          ↓ Download
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" th:if="${books.isEmpty()}">
+    <div class="empty-icon">📭</div>
+    <div class="empty-title"
+         th:text="${search != null and !search.isEmpty()} ? 'No books found' : 'Library is empty'"></div>
+    <p class="empty-sub">
+      <span th:if="${search != null and !search.isEmpty()}">
+        Nothing matched "<strong th:text="${search}"></strong>".
+        <a href="/dashboard">Browse all books</a> instead.
+      </span>
+      <span th:unless="${search != null and !search.isEmpty()}">
+        Authors haven't added any books yet. Check back soon!
+      </span>
+    </p>
+  </div>
+
+</div>
+</body>
+</html>
